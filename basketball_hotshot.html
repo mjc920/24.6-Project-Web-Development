@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BYU iMessage Hoops - Final</title>
+    <style>
+        :root {
+            --byu-royal: #002255;
+            --byu-white: #FFFFFF;
+            --court-color: #A0522D; 
+            --line-color: #FFFFFF;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            text-align: center;
+            background-color: #f0f0f0;
+            color: var(--byu-royal);
+            margin: 0;
+            padding: 10px;
+            touch-action: none; 
+        }
+
+        /* Game Board Styling: Vertical Focus */
+        #game-container {
+            width: 100%;
+            max-width: 400px; 
+            height: 600px; 
+            margin: 10px auto;
+            border: 5px solid var(--byu-royal);
+            background-color: var(--court-color); 
+            position: relative;
+            overflow: hidden;
+            border-radius: 20px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+
+        /* NEW COURT MARKINGS */
+        
+        /* 1. 3-Point Line */
+        #three-point-line {
+            position: absolute;
+            width: 380px;
+            height: 380px; 
+            border: 4px solid var(--line-color);
+            border-radius: 50%;
+            bottom: -200px; 
+            left: 50%;
+            transform: translateX(-50%);
+            border-top-color: transparent;
+            border-left-color: transparent;
+            border-right-color: transparent;
+            z-index: 5; 
+        }
+        
+        /* 2. Free Throw Lane Box (The Key) */
+        #free-throw-lane {
+            position: absolute;
+            width: 120px;
+            height: 150px;
+            background-color: rgba(255, 255, 255, 0.1); /* Slightly lighter color */
+            border: 3px solid var(--line-color);
+            border-bottom: none;
+            bottom: 0px; 
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 6;
+        }
+        
+        /* 3. Free Throw Circle (Top of the Key) */
+        #free-throw-circle {
+            position: absolute;
+            width: 120px;
+            height: 60px;
+            border: 3px solid var(--line-color);
+            border-radius: 50%;
+            bottom: 120px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-bottom-color: transparent;
+            z-index: 7;
+        }
+
+        /* End of NEW COURT MARKINGS */
+
+        /* Scoreboard & UI */
+        #scoreboard {
+            font-size: 1.5em;
+            font-weight: bold;
+            padding: 10px;
+            background-color: var(--byu-royal);
+            color: var(--byu-white);
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-around;
+        }
+
+        /* Hoop Components */
+        #hoop-rim {
+            position: absolute;
+            width: 60px;
+            height: 5px;
+            top: 50px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #FF4500;
+            border-radius: 3px;
+            z-index: 25;
+            pointer-events: none;
+        }
+
+        #hoop-target {
+            /* The actual scoring zone, slightly below the rim */
+            position: absolute;
+            width: 50px;
+            height: 10px;
+            top: 55px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: rgba(0, 255, 0, 0.0);
+            z-index: 20;
+            pointer-events: none;
+        }
+        
+        #backboard {
+            position: absolute;
+            width: 5px;
+            height: 40px;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: var(--byu-white);
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        /* Basketball */
+        #ball {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background-color: #FF8C00;
+            border-radius: 50%;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+            z-index: 50;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            transition: none;
+        }
+        
+        /* Message Box */
+        #message {
+            margin-top: 15px;
+            font-weight: bold;
+            height: 30px;
+            color: green;
+        }
+
+        .btn {
+            background-color: var(--byu-royal);
+            color: var(--byu-white);
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            margin-top: 10px;
+            transition: background-color 0.2s;
+        }
+        .btn:hover { background-color: #003388; }
+    </style>
+</head>
+<body>
+
+    <a href="byu_pro_page.html" class="btn">← Back to BYU Fan Page</a>
+
+    <h1>📱 iMessage Hoops Challenge 🏀</h1>
+    <p>Swipe up on the ball to shoot! Can you beat the High Score?</p>
+
+    <div id="scoreboard">
+        <span>Score: <span id="score">0</span></span>
+        <span>High Score: <span id="high-score">0</span></span>
+    </div>
+
+    <div id="game-container">
+        <div id="free-throw-lane"></div>
+        <div id="free-throw-circle"></div>
+        <div id="three-point-line"></div> 
+        
+        <div id="backboard"></div>
+        <div id="hoop-rim"></div>
+        <div id="hoop-target"></div>
+        
+        <div id="ball"></div>
+    </div>
+
+    <div id="message"></div>
+    
+    <button id="reset-btn" class="btn">New Game</button>
+
+    <script>
+        // DOM Elements
+        const gameContainer = document.getElementById('game-container');
+        const ball = document.getElementById('ball');
+        const hoopTarget = document.getElementById('hoop-target');
+        const scoreDisplay = document.getElementById('score');
+        const highScoreDisplay = document.getElementById('high-score');
+        const messageDisplay = document.getElementById('message');
+        const resetButton = document.getElementById('reset-btn');
+
+        // Game Variables
+        let score = 0;
+        let highScore = localStorage.getItem('byu-hoops-high-score') || 0;
+        let isDragging = false;
+        let startY;
+        let shotVelocityY;
+        let ballInterval;
+        let canShoot = true;
+
+        // --- Constants ---
+        const BALL_START_Y = gameContainer.offsetHeight - 70;
+        const HOOP_Y = hoopTarget.offsetTop; // Y position of the scoring zone
+        const HOOP_HEIGHT = hoopTarget.offsetHeight;
+
+        // Initialize High Score Display
+        highScoreDisplay.textContent = highScore;
+        messageDisplay.textContent = "Click and drag up on the ball to shoot!";
+
+        // --- Core Game Logic ---
+
+        function updateScore(points) {
+            score += points;
+            scoreDisplay.textContent = score;
+
+            if (score > highScore) {
+                highScore = score;
+                highScoreDisplay.textContent = highScore;
+                localStorage.setItem('byu-hoops-high-score', highScore);
+            }
+        }
+
+        function resetBallPosition() {
+            canShoot = true;
+            clearInterval(ballInterval);
+            ball.style.transition = 'none';
+            ball.style.top = `${BALL_START_Y}px`;
+            ball.style.left = `50%`;
+            ball.style.transform = 'translateX(-50%)';
+            ball.style.boxShadow = '0 0 10px rgba(0, 0, 0, 0.5)';
+            messageDisplay.textContent = "Ready to shoot!";
+            messageDisplay.style.color = '#002255';
+        }
+
+        function shoot() {
+            if (!canShoot) return;
+            canShoot = false;
+
+            let currentY = BALL_START_Y;
+            let vy = shotVelocityY; 
+            const gravity = 0.9; 
+            
+            ball.style.boxShadow = '0 0 10px rgba(0, 0, 0, 0.5)';
+            messageDisplay.textContent = "In the air...";
+            messageDisplay.style.color = '#002255';
+            
+            let scored = false;
+
+            ballInterval = setInterval(() => {
+                currentY += vy; 
+                vy += gravity;  
+                
+                // Update Ball Position
+                ball.style.top = `${currentY}px`;
+
+                // 1. Scoring Check (Ball enters the rim's vertical zone)
+                // Checks if the top of the ball is passing through the hoop's Y-level.
+                if (!scored && currentY <= HOOP_Y + HOOP_HEIGHT && currentY + ball.offsetHeight > HOOP_Y + HOOP_HEIGHT) {
+                    scored = true;
+                    updateScore(1);
+                    messageDisplay.textContent = "SWISH! +1 Point!";
+                    messageDisplay.style.color = "green";
+                }
+
+                // 2. Miss Check (Ball goes too far up or falls back down)
+                if (currentY > BALL_START_Y + 10) { 
+                    clearInterval(ballInterval);
+                    if (!scored) {
+                        messageDisplay.textContent = "MISS! Try again.";
+                        messageDisplay.style.color = "red";
+                    }
+                    setTimeout(resetBallPosition, 500);
+                }
+            }, 20); 
+        }
+
+        // --- Touch/Mouse Input Handling ---
+        
+        function handleStart(e) {
+            if (!canShoot) return;
+            isDragging = true;
+            
+            startY = e.touches ? e.touches[0].clientY : e.clientY;
+            
+            ball.style.boxShadow = '0 0 15px #FFFF00'; 
+            messageDisplay.textContent = "Aiming...";
+        }
+
+        function handleMove(e) {
+            if (!isDragging) return;
+            
+            const currentY = e.touches ? e.touches[0].clientY : e.clientY;
+            const dy = startY - currentY; 
+            
+            const dragLimit = 80;
+            const dragY = Math.min(Math.max(dy, -dragLimit), dragLimit); 
+            
+            if (dragY > 0) {
+                 ball.style.top = `${BALL_START_Y - dragY}px`;
+            }
+        }
+
+        function handleEnd(e) {
+            if (!isDragging) return;
+            isDragging = false;
+
+            const endY = e.changedTouches ? e.changedTouches[0].clientY : e.clientY;
+            const dy = startY - endY; 
+
+            // Convert swipe distance (dy) into a starting velocity
+            let baseVelocity = 0.5; 
+            let velocityScale = 0.05; 
+            
+            shotVelocityY = -(baseVelocity + (dy * velocityScale)); 
+            
+            if (shotVelocityY < -35) shotVelocityY = -35; // Cap for max power
+            if (shotVelocityY > -5) shotVelocityY = -5; // Minimum power to shoot
+
+            // Only shoot if there was a meaningful swipe up
+            if (dy > 20) {
+                shoot();
+            } else {
+                resetBallPosition(); 
+            }
+        }
+
+        // --- Event Listeners ---
+        ball.addEventListener('mousedown', handleStart);
+        document.addEventListener('mousemove', handleMove);
+        document.addEventListener('mouseup', handleEnd);
+
+        // Touch Listeners for Mobile devices
+        ball.addEventListener('touchstart', (e) => handleStart(e));
+        document.addEventListener('touchmove', handleMove);
+        document.addEventListener('touchend', handleEnd);
+        
+        resetButton.addEventListener('click', () => {
+             score = 0;
+             scoreDisplay.textContent = 0;
+             resetBallPosition();
+        });
+
+        // Initial setup
+        resetBallPosition();
+    </script>
+</body>
+</html>
